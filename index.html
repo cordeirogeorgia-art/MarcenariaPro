@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MarcenariaPro — Controle de Produção</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              dark: '#1e293b',
+              darker: '#0f172a',
+              amber: '#d97706',
+              amberHover: '#b45309',
+              bg: '#f8fafc'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbar for horizontal tab bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom smooth transitions */
+    .tab-panel { animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Toast animation */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter { animation: slideUp 0.25s ease-out forwards; }
+
+    /* Print Styles for clean PDF export */
+    @media print {
+      header, nav, .no-print, #bottom-nav, #toast-container { display: none !important; }
+      body { background: #ffffff !important; color: #000 !important; padding: 0 !important; }
+      .print-area { display: block !important; width: 100% !important; }
+      .print-break { page-break-before: always; }
+      .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-brand-bg text-slate-800 pb-24 md:pb-10">
+
+  <!-- HEADER FIXO -->
+  <header class="sticky top-0 z-40 bg-brand-dark text-white shadow-md no-print">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <!-- Logo -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-amber flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="leading-tight hidden sm:block">
+          <h1 class="font-bold text-base tracking-tight">MarcenariaPro</h1>
+          <p class="text-[10px] text-slate-300 uppercase tracking-wider">Produção Mobile</p>
+        </div>
+      </div>
+
+      <!-- Seletor de Projeto -->
+      <div class="flex-1 max-w-xs sm:max-w-sm">
+        <select id="project-selector" aria-label="Selecionar Projeto"
+          class="w-full bg-slate-700/80 border border-slate-600 text-white text-xs sm:text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-amber truncate">
+        </select>
+      </div>
+
+      <!-- Ações Rápidas -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openNewProjectModal()" title="Novo Projeto"
+          class="p-2 bg-brand-amber hover:bg-brand-amberHover text-white rounded-xl transition flex items-center gap-1 text-xs font-semibold shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="hidden md:inline">Novo</span>
+        </button>
+
+        <button onclick="openExportModal()" title="Exportar / Imprimir PDF"
+          class="p-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl transition flex items-center gap-1 text-xs font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span class="hidden md:inline">Exportar</span>
+        </button>
+
+        <button onclick="openTutorial(true)" title="Tutorial e Ajuda"
+          class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-700 hover:bg-slate-600 text-amber-400 font-bold rounded-xl transition flex items-center justify-center text-sm">
+          ?
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Abas Roláveis (Topo - Desktop e Mobile) -->
+    <nav class="bg-slate-800/95 border-t border-slate-700/80 overflow-x-auto no-scrollbar">
+      <div id="top-tabs" class="max-w-5xl mx-auto px-2 flex items-center gap-1 py-1.5 min-w-max">
+        <!-- Injetado via JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main id="app-content" class="max-w-5xl mx-auto px-3 sm:px-4 py-4 no-print">
+    <!-- Renderizado dinamicamente -->
+  </main>
+
+  <!-- ÁREA DE IMPRESSÃO / RELATÓRIO PDF (oculta na tela) -->
+  <div id="print-report" class="hidden print-area p-6 text-slate-900"></div>
+
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA (Estilo App Mobile) -->
+  <div id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg md:hidden no-print">
+    <div id="bottom-tabs-mobile" class="grid grid-cols-7 h-16">
+      <!-- Injetado via JS -->
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO PROJETO -->
+  <div id="modal-new-project" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-brand-dark text-white px-5 py-4 flex items-center justify-between">
+        <h2 class="font-bold text-lg">Novo Projeto</h2>
+        <button onclick="closeModal('modal-new-project')" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <form id="form-new-project" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome do Cliente *</label>
+          <input type="text" id="np-cliente" required placeholder="Ex: João Almeida"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ambiente *</label>
+          <input type="text" id="np-ambiente" required placeholder="Ex: Dormitório Casal"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Marceneiro Responsável</label>
+          <input type="text" id="np-marceneiro" placeholder="Ex: Carlos Eduardo"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeModal('modal-new-project')"
+            class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-brand-amber text-white font-semibold text-sm hover:bg-brand-amberHover shadow">
+            Criar Projeto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORTAR / RELATÓRIO -->
+  <div id="modal-export" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-brand-dark text-white px-5 py-4 flex items-center justify-between">
+        <h2 class="font-bold text-lg">Exportar Projeto</h2>
+        <button onclick="closeModal('modal-export')" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-slate-600 mb-2">Escolha como deseja salvar ou compartilhar os dados do projeto atual:</p>
+        <button onclick="exportCSV()"
+          class="w-full flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-brand-amber hover:bg-amber-50/50 transition text-left">
+          <div>
+            <p class="font-bold text-slate-800 text-sm">Baixar Planilha (CSV / Excel)</p>
+            <p class="text-xs text-slate-500">Compatível com Excel, Google Sheets e LibreOffice.</p>
+          </div>
+          <span class="text-emerald-600 font-bold text-xs bg-emerald-50 px-2.5 py-1 rounded-lg">CSV</span>
+        </button>
+
+        <button onclick="printReport()"
+          class="w-full flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-brand-amber hover:bg-amber-50/50 transition text-left">
+          <div>
+            <p class="font-bold text-slate-800 text-sm">Imprimir / Salvar como PDF</p>
+            <p class="text-xs text-slate-500">Gera um relatório completo limpo para impressão.</p>
+          </div>
+          <span class="text-brand-amber font-bold text-xs bg-amber-50 px-2.5 py-1 rounded-lg">PDF</span>
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 mt-4">
+          <button onclick="deleteCurrentProject()"
+            class="w-full py-2.5 text-red-600 hover:bg-red-50 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+            Excluir este Projeto permanentemente
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FICHA TÉCNICA / AJUDA DA ABA -->
+  <div id="modal-tab-help" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="bg-brand-dark text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="tab-help-badge" class="text-[10px] text-amber-300 bg-slate-800 border border-amber-500/40 font-bold uppercase tracking-wider px-2 py-0.5 rounded-md">
+              Aba 1 • Arquivo Et. 1
+            </span>
+            <span id="tab-help-source" class="text-[10px] text-slate-300 font-medium">
+              Ficha_Tecnica_Detalhada_7_Etapas_Marcenaria_2.pdf
+            </span>
+          </div>
+          <h2 id="tab-help-title" class="font-bold text-base sm:text-lg leading-tight mt-1">Ajuda da Etapa</h2>
+        </div>
+        <button onclick="closeModal('modal-tab-help')" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="tab-help-body" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700">
+        <!-- Injetado via JS -->
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModal('modal-tab-help')"
+          class="px-5 py-2 rounded-xl bg-brand-amber hover:bg-brand-amberHover text-white text-xs font-bold shadow">
+          Entendi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TUTORIAL INTERATIVO -->
+  <div id="modal-tutorial" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Top bar -->
+      <div class="px-5 pt-4 flex items-center justify-between">
+        <span id="tutorial-badge" class="text-[11px] font-bold uppercase tracking-wider text-brand-amber bg-amber-50 px-2.5 py-1 rounded-full">
+          Passo 1 de 4
+        </span>
+        <button onclick="skipTutorial()" class="text-xs font-semibold text-slate-400 hover:text-slate-700 px-2 py-1 rounded-lg">
+          Pular Tutorial &times;
+        </button>
+      </div>
+
+      <!-- Content -->
+      <div id="tutorial-body" class="p-6 text-center flex-1 flex flex-col items-center justify-center">
+        <!-- Injetado via JS -->
+      </div>
+
+      <!-- Dots & Buttons -->
+      <div class="p-5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+        <div id="tutorial-dots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button id="tut-prev" onclick="tutorialStep(-1)" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 hidden">
+            Voltar
+          </button>
+          <button id="tut-next" onclick="tutorialStep(1)" class="px-5 py-2.5 rounded-xl bg-brand-amber hover:bg-brand-amberHover text-white text-xs font-bold shadow">
+            Próximo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAÇÃO GENÉRICA (Substitui confirm/alert) -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 text-center">
+      <h3 id="confirm-title" class="font-bold text-lg text-slate-800 mb-2">Tem certeza?</h3>
+      <p id="confirm-msg" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex gap-3">
+        <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700">
+          Cancelar
+        </button>
+        <button id="confirm-btn-yes" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none no-print flex flex-col gap-2 items-center"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES E CONFIGURAÇÕES
+    // =========================================================================
+    const STORAGE_KEY = 'marcenaria_pro_data_v1';
+    const TUT_KEY = 'marcenaria_pro_tutorial_done';
+    const HELP_FILE_NAME = 'Ficha_Tecnica_Detalhada_7_Etapas_Marcenaria_2.pdf';
+
+    const TABS = [
+      { id: 1, short: 'Painel', name: '1. Painel Geral', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>` },
+      { id: 2, short: 'Obra', name: '2. Obra & 3D', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>` },
+      { id: 3, short: 'Chapas', name: '3. Chapas', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>` },
+      { id: 4, short: 'CNC', name: '4. Corte & CNC', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>` },
+      { id: 5, short: 'Externos', name: '5. Externos', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>` },
+      { id: 6, short: 'Ferrag.', name: '6. Ferragens', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>` },
+      { id: 7, short: 'Exped.', name: '7. Expedição', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>` }
+    ];
+
+    const TAB_HELP_CONTENT = {
+      1: {
+        abaNum: 1,
+        etapaNum: 1,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 1 - PAINEL GERAL DE PRODUÇÃO - CONTROLE DE PEDIDOS',
+        responsavel: 'Líder de Produção / Escritório',
+        momento: 'Abertura do pedido e atualização diária do andamento',
+        objetivo: 'Centralizar a visão de prazo, marceneiro responsável e status de cada macro-etapa do projeto sem misturar valores financeiros.',
+        itens: [
+          'Identificação obrigatória: Preencher Cliente, Ambiente e Marceneiro Responsável antes de iniciar qualquer etapa.',
+          'Controle de datas: Registrar a data de Entrega do Projeto (entrada na fábrica) e a Previsão de Entrega acordada com o cliente.',
+          'Atualização de status: Alterar o status de cada setor (Medição, 3D, Chapas, Fita, Corte/CNC, Externos, Bancada, Expedição) sempre que a etapa mudar de fase.',
+          'Observações Críticas: Anotar bloqueios urgentes (falta de MDF, espera de pedra/obra, restrição de elevador ou horário de condomínio).'
+        ],
+        criterio: "O pedido só muda para 'Concluído' quando Expedição & Obra estiver 'Finalizado' e sem pendências críticas."
+      },
+      2: {
+        abaNum: 2,
+        etapaNum: 2,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 2 - CHECKLIST TÉCNICO (CONFERÊNCIA DE OBRA E SKETCHUP)',
+        responsavel: 'Projetista / Medidor Técnico',
+        momento: 'Após medição final na obra e conclusão do desenho 3D',
+        objetivo: 'Validar as condições físicas reais do ambiente e garantir que o projeto 3D esteja livre de interferências antes de gerar listas de corte.',
+        itens: [
+          'Conferência na obra: Validar pontos de elétrica/hidráulica, prumo/esquadro das paredes, vãos reais de eletrodomésticos e passagem por elevador/escada.',
+          'Revisão no SketchUp: Conferir medidas internas, folgas de portas/gavetas, engrosso de tamponamentos e sentido de veio das chapas.',
+          'Lista de corte: Revisar manualmente todas as peças geradas antes de enviar para compra de chapas ou plano de corte.',
+          'Pendências Técnicas: Registrar qualquer desvio (ex.: parede fora de esquadro em 1,5 cm) e a solução adotada no projeto.'
+        ],
+        criterio: "Só marcar 'Liberado p/ Produção = Sim' quando todas as medidas de obra e eletros estiverem confirmadas."
+      },
+      3: {
+        abaNum: 3,
+        etapaNum: 3,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 3 - PEDIDO DE CHAPAS E PLANO DE CORTE',
+        responsavel: 'Comprador / Programador de Corte',
+        momento: 'Imediatamente após a liberação técnica da Aba 2',
+        objetivo: 'Garantir o abastecimento correto de MDF/MDP e a emissão do mapa de corte otimizado para a oficina.',
+        itens: [
+          'Levantamento de material: Especificar exatamente cor, padrão, marca e espessura (6mm, 15mm, 18mm, 25mm) e quantidade total de chapas.',
+          'Prazos de compra: Registrar Data Pedido Chapas e Previsão Chegada para evitar parada da seccionadora por falta de material.',
+          'Status Chapas: Diferenciar o que já está "No Estoque" do que precisa "Comprar" ou já está "Pedido Feito".',
+          'Plano de Corte Otimizado: Indicar quando o mapa de corte estiver "Gerado" e "Enviado p/ Máquina".'
+        ],
+        criterio: "Liberar para Corte/CNC somente após 'Status Chapas = No Estoque ou Entregue na Fábrica' e 'Plano = Enviado'."
+      },
+      4: {
+        abaNum: 4,
+        etapaNum: 4,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 4 - ROTEAMENTO DE PRODUÇÃO: CORTE E USINAGEM CNC',
+        responsavel: 'Operador de Seccionadora e Operador de Router CNC',
+        momento: 'Execução do corte das chapas e usinagens especiais',
+        objetivo: 'Separar peças de corte reto (seccionadora) das peças com usinagens complexas (CNC) e controlar o acabamento de borda.',
+        itens: [
+          'Identificação da peça: Registrar Módulo/Caixa, Descrição da Peça, Quantidade, Medidas (Comp. x Larg. x Esp. em mm) e Material/Cor.',
+          'Sentido de Veio: Respeitar rigorosamente "Horizontal", "Vertical" ou "Sem Veio" conforme definido no projeto.',
+          'Máquina Destino: Direcionar cortes retos para "Seccionadora" e furações de dobradiça, cavilha, rasgo de fundo, rebaixo de LED ou chanfros para "Router CNC".',
+          'Detalhe Usinagem CNC: Descrever claramente a operação (ex.: "Rasgo fundo 6mm a 18mm da borda" ou "Rebaixo perfil LED 15x8mm").'
+        ],
+        criterio: "Encaminhar peças para Fita de Borda e Bancada somente com 'Status Corte / CNC = Concluído'."
+      },
+      5: {
+        abaNum: 5,
+        etapaNum: 5,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 5 - CONTROLE DE PEDIDOS EXTERNOS (TERCEIRIZADOS)',
+        responsavel: 'Comprador / Conferente de Recebimento',
+        momento: 'Junto com o pedido de chapas (itens de prazo longo)',
+        objetivo: 'Controlar pedidos feitos a fornecedores externos (portas de alumínio, espelhos, vidros, metalon e pedras) para chegarem antes da montagem.',
+        itens: [
+          'Especificação técnica: Detalhar Categoria, Fornecedor, Nº Pedido/OS, Perfil/Acabamento, Quantidade e Medidas exatas (A x L em mm).',
+          'Detalhe Técnico / Furação: Indicar lado de abertura, posição de dobradiças, tipo de puxador usinado ou pintura eletrostática.',
+          'Acompanhamento de prazo: Monitorar Data Pedido e Previsão Chegada para cobrar fornecedores antes do prazo estourar.',
+          'Conferência Recebimento: Ao chegar na fábrica, desembalar, medir e conferir riscos/trincas antes de marcar "Conferido OK".'
+        ],
+        criterio: "Se houver 'Com Avaria / Refazer', acionar imediatamente a reposição e registrar nas Observações Críticas da Aba 1."
+      },
+      6: {
+        abaNum: 6,
+        etapaNum: 6,
+        paginaPdf: 'Pág. 1',
+        title: 'ETAPA 6 - FERRAGENS, PUXADORES E KIT DE MONTAGEM',
+        responsavel: 'Almoxarife / Auxiliar de Produção',
+        momento: 'Durante a etapa de corte e usinagem das peças',
+        objetivo: 'Separar antecipadamente todas as ferragens, puxadores e iluminação do projeto em uma caixa identificada, evitando falta de peças na bancada ou obra.',
+        itens: [
+          'Listagem completa: Especificar Categoria (Corrediça, Dobradiça, Puxador, Articulador, LED, Fixação), Modelo/Marca, Acabamento/Medida, Qtd e Unidade.',
+          'Controle de compra: Verificar o que está "Em Estoque" e gerar solicitação imediata para itens marcados como "Comprar".',
+          'Separação física: Reunir os insumos conferidos na caixa exclusiva do cliente/ambiente e alterar "Separado na Caixa" para "Sim".'
+        ],
+        criterio: 'A pré-montagem na bancada só inicia com a caixa de ferragens separada e conferida.'
+      },
+      7: {
+        abaNum: 7,
+        etapaNum: 7,
+        paginaPdf: 'Pág. 2',
+        title: 'ETAPA 7 - PRÉ-MONTAGEM EM BANCADA, EXPEDIÇÃO E MONTAGEM NA OBRA',
+        responsavel: 'Marceneiro de Bancada / Conferente de Expedição / Montador',
+        momento: 'Finalização na fábrica, carregamento e conclusão na obra',
+        objetivo: 'Assegurar a qualidade final dos módulos montados, testar mecanismos/LEDs, embalar com segurança e registrar pendências pós-obra.',
+        itens: [
+          'Qualidade na bancada: Executar pré-montagem dos módulos, testar corrediças, dobradiças, articuladores e acendimento de fitas LED antes de embalar.',
+          'Limpeza e Embalagem: Remover cola/poeira, proteger cantos com papelão/plástico bolha e etiquetar cada volume (Cliente + Ambiente + Módulo).',
+          'Kit Obra Conferido: Validar a maleta de obra (ferragens soltas, parafusos, buchas, cantoneiras, silicone, tapa-furos, cera de retoque e projeto impresso).',
+          'Pendências Pós-Obra / Assistência: Registrar qualquer peça avariada no transporte, regulagem pendente ou item terceirizado aguardando instalação final.'
+        ],
+        criterio: 'O projeto só encerra totalmente após saída registrada, montagem concluída e zero pendências pós-obra.'
+      }
+    };
+
+    const STATUS_COLORS = {
+      'Pendente': 'bg-slate-100 text-slate-700 border-slate-300',
+      'Em Andamento': 'bg-amber-100 text-amber-800 border-amber-300',
+      'Concluído': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      'Atrasado': 'bg-red-100 text-red-800 border-red-300',
+      'Não Aplicável': 'bg-gray-100 text-gray-500 border-gray-200'
+    };
+
+    const STATUS_OPTIONS = ['Pendente', 'Em Andamento', 'Concluído', 'Atrasado', 'Não Aplicável'];
+
+    // Projeto de Exemplo Inicial
+    function createSampleProject() {
+      return {
+        id: 'proj-exemplo-1',
+        cliente: 'Residência Silva',
+        ambiente: 'Cozinha Planejada',
+        marceneiro: 'Carlos Eduardo',
+        entregaProjeto: '2026-12-10',
+        previsaoEntrega: '2027-01-15',
+        etapas: {
+          medicaoFinal: 'Concluído',
+          projeto3D: 'Concluído',
+          chapasPlano: 'Em Andamento',
+          fitaBorda: 'Pendente',
+          corteCNC: 'Pendente',
+          pedidosExternos: 'Em Andamento',
+          preMontagem: 'Pendente',
+          expedicaoObra: 'Pendente'
+        },
+        observacoesCriticas: 'Cliente solicitou furação oculta para torre de tomadas na ilha. Conferir altura do forno elétrico antes de cortar a torre quente.',
+        checklist: {
+          dataMedicao: '2026-12-12',
+          eletricaHidraulica: 'OK',
+          prumoEsquadro: 'OK',
+          vaosEletros: 'Ajustar',
+          acessoElevador: 'OK',
+          modelagem3D: 'OK',
+          listaCorte: 'Pendente',
+          liberadoProducao: 'Pendente',
+          pendenciasTecnicas: 'Aguardando confirmação do modelo exato do cooktop de indução.'
+        },
+        chapas: [
+          { id: uid(), material: 'MDF Branco Tx Duratex', espessura: '15mm', qtd: 8, dataPedido: '2026-12-18', previsao: '2026-12-23', status: 'Entregue', planoCorte: 'Sim' },
+          { id: uid(), material: 'MDF Louro Freijó Poro', espessura: '18mm', qtd: 4, dataPedido: '2026-12-20', previsao: '2026-12-28', status: 'Em Trânsito', planoCorte: 'Sim' }
+        ],
+        pecas: [
+          { id: uid(), modulo: 'M01 - Balcão Pia', descricao: 'Lateral Esquerda', qtd: 1, comp: 720, larg: 550, esp: 15, material: 'Branco Tx', veio: 'Sem Veio', maquina: 'Seccionadora', detalheCNC: '', status: 'Cortado' },
+          { id: uid(), modulo: 'M02 - Torre Quente', descricao: 'Frente Gavetão', qtd: 2, comp: 700, larg: 340, esp: 18, material: 'Louro Freijó', veio: 'Horizontal', maquina: 'CNC', detalheCNC: 'Rebaixo cava J 45°', status: 'Pendente' }
+        ],
+        arquivoSketchup: null,
+        externos: [
+          { id: uid(), categoria: 'Porta Alumínio', fornecedor: 'Vidraçaria Central', os: 'OS-402', descricao: 'Perfil Anodizado Preto + Vidro Reflecta Bronze', qtd: 2, medidas: '900 x 450', detalhe: '2 furos dobradiça copo 35mm', dataPedido: '2026-12-19', previsao: '2027-01-05', status: 'Pedido Feito', conferencia: 'Pendente' }
+        ],
+        ferragens: [
+          { id: uid(), categoria: 'Dobradiça', item: 'Reta com Amortecedor Clip-On', acabamento: 'Niquelado / 35mm', qtd: 18, unidade: 'un', status: 'Em Estoque', separado: true },
+          { id: uid(), categoria: 'Corrediça', item: 'Oculta Quadro Total 450mm', acabamento: 'Soft Close', qtd: 6, unidade: 'par', status: 'A Comprar', separado: false },
+          { id: uid(), categoria: 'LED', item: 'Perfil Alumínio + Fita 3000K', acabamento: 'Preto / 2m', qtd: 2, unidade: 'barra', status: 'Pedido Feito', separado: false }
+        ],
+        expedicao: [
+          { id: uid(), marceneiro: 'Carlos Eduardo', volume: 'M01 - Balcão Pia (Caixa + Gavetas)', preMontagem: 'Pendente', testeFerragens: 'Pendente', limpeza: 'Pendente', embalagem: 'Pendente', kitObra: 'Não', dataSaida: '', pendencias: '' }
+        ]
+      };
+    }
+
+    function uid() {
+      return 'id-' + Math.random().toString(36).substr(2, 9);
+    }
+
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO
+    // =========================================================================
+    let state = {
+      projects: [],
+      activeProjectId: null,
+      activeTab: 1
+    };
+
+    let currentTutorialSlide = 0;
+
+    // Carregar dados do localStorage
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state = JSON.parse(saved);
+        }
+      } catch (e) {
+        console.error('Erro ao carregar dados:', e);
+      }
+      if (!state.projects || state.projects.length === 0) {
+        const sample = createSampleProject();
+        state.projects = [sample];
+        state.activeProjectId = sample.id;
+        saveState(false);
+      }
+      if (!state.activeProjectId || !state.projects.find(p => p.id === state.activeProjectId)) {
+        state.activeProjectId = state.projects[0].id;
+      }
+    }
+
+    function saveState(showFeedback = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showFeedback) {
+          showToast('Salvo automaticamente ✓');
+        }
+      } catch (e) {
+        showToast('Erro ao salvar no navegador', 'error');
+      }
+    }
+
+    function getProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0];
+    }
+
+    // =========================================================================
+    // UI HELPERS (Toast, Modais, Confirmação)
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : 'bg-slate-900/90';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg toast-enter`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 1900);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openTabHelp(tabId) {
+      const info = TAB_HELP_CONTENT[tabId] || TAB_HELP_CONTENT[1];
+      document.getElementById('tab-help-badge').textContent = `Aba ${info.abaNum} • Etapa ${info.etapaNum} (${info.paginaPdf})`;
+      document.getElementById('tab-help-source').textContent = HELP_FILE_NAME;
+      document.getElementById('tab-help-title').textContent = info.title;
+      document.getElementById('tab-help-body').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+          <div>
+            <span class="font-bold text-slate-500 uppercase block">Responsável</span>
+            <span class="font-semibold text-slate-800">${escapeHtml(info.responsavel)}</span>
+          </div>
+          <div>
+            <span class="font-bold text-slate-500 uppercase block">Momento</span>
+            <span class="font-semibold text-slate-800">${escapeHtml(info.momento)}</span>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Objetivo</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(info.objetivo)}</p>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Padrão de Preenchimento</h3>
+          <ul class="space-y-2">
+            ${info.itens.map(item => `
+              <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-amber mt-2 shrink-0"></span>
+                <span>${escapeHtml(item)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs sm:text-sm text-amber-950">
+          <span class="font-bold uppercase tracking-wider text-[11px] text-amber-800 block mb-0.5">Critério de Avanço</span>
+          ${escapeHtml(info.criterio)}
+        </div>
+      `;
+      openModal('modal-tab-help');
+    }
+
+    function renderTabHelpButton(tabId) {
+      const info = TAB_HELP_CONTENT[tabId] || TAB_HELP_CONTENT[1];
+      return `
+        <button type="button" onclick="openTabHelp(${tabId})"
+          title="Ajuda da Aba ${info.abaNum} — Etapa ${info.etapaNum} (${HELP_FILE_NAME})"
+          class="h-9 px-2.5 rounded-xl bg-slate-100 hover:bg-amber-100 border border-slate-300 hover:border-brand-amber text-slate-700 hover:text-brand-amberHover font-extrabold text-xs flex items-center gap-1.5 transition shrink-0 shadow-sm">
+          <span class="w-5 h-5 rounded-full bg-brand-dark text-amber-400 flex items-center justify-center text-[11px]">?</span>
+          <span>Ajuda ${info.abaNum}.${info.etapaNum}</span>
+        </button>
+      `;
+    }
+
+    function confirmAction(title, msg, onYes) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const btn = document.getElementById('confirm-btn-yes');
+      btn.onclick = () => {
+        closeModal('modal-confirm');
+        onYes();
+      };
+      openModal('modal-confirm');
+    }
+
+    // =========================================================================
+    // CÁLCULO DE PROGRESSO GERAL
+    // =========================================================================
+    function calcProgress(proj) {
+      const keys = Object.keys(proj.etapas);
+      let applicable = 0;
+      let score = 0;
+      keys.forEach(k => {
+        const val = proj.etapas[k];
+        if (val !== 'Não Aplicável') {
+          applicable++;
+          if (val === 'Concluído') score += 1;
+          else if (val === 'Em Andamento') score += 0.5;
+        }
+      });
+      if (applicable === 0) return 0;
+      return Math.round((score / applicable) * 100);
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DE NAVEGAÇÃO
+    // =========================================================================
+    function renderProjectSelector() {
+      const sel = document.getElementById('project-selector');
+      sel.innerHTML = state.projects.map(p =>
+        `<option value="${p.id}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.cliente)} — ${escapeHtml(p.ambiente)}</option>`
+      ).join('');
+      sel.onchange = (e) => {
+        state.activeProjectId = e.target.value;
+        saveState(false);
+        renderAll();
+        showToast('Projeto carregado');
+      };
+    }
+
+    function renderTabs() {
+      const top = document.getElementById('top-tabs');
+      const bottom = document.getElementById('bottom-tabs-mobile');
+
+      top.innerHTML = TABS.map(t => {
+        const active = state.activeTab === t.id;
+        return `
+          <div class="flex items-center gap-0.5 rounded-lg ${active ? 'bg-brand-amber shadow' : 'hover:bg-slate-700/70'}">
+            <button onclick="switchTab(${t.id})"
+              class="flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap
+              ${active ? 'text-white' : 'text-slate-300 hover:text-white'}">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${t.icon}</svg>
+              ${t.name}
+            </button>
+            <button type="button" onclick="event.stopPropagation(); openTabHelp(${t.id})"
+              title="Ajuda da Aba ${t.id} (Etapa ${t.id} - ${HELP_FILE_NAME})"
+              class="mr-1.5 w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center transition
+              ${active ? 'bg-white/25 text-white hover:bg-white/35' : 'bg-slate-700 text-amber-400 hover:bg-slate-600'}">
+              ?
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      bottom.innerHTML = TABS.map(t => {
+        const active = state.activeTab === t.id;
+        return `
+          <button onclick="switchTab(${t.id})"
+            class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition
+            ${active ? 'text-brand-amber bg-amber-50/60 border-t-2 border-brand-amber' : 'text-slate-500 hover:text-slate-800'}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="${active ? '2.4' : '1.8'}" viewBox="0 0 24 24">${t.icon}</svg>
+            <span class="truncate max-w-full px-0.5">${t.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(id) {
+      state.activeTab = id;
+      saveState(false);
+      renderTabs();
+      renderContent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DAS 7 ABAS
+    // =========================================================================
+    function renderContent() {
+      const container = document.getElementById('app-content');
+      const proj = getProject();
+      if (!proj) return;
+
+      let html = '';
+      switch (state.activeTab) {
+        case 1: html = renderTab1Painel(proj); break;
+        case 2: html = renderTab2Checklist(proj); break;
+        case 3: html = renderTab3Chapas(proj); break;
+        case 4: html = renderTab4CNC(proj); break;
+        case 5: html = renderTab5Externos(proj); break;
+        case 6: html = renderTab6Ferragens(proj); break;
+        case 7: html = renderTab7Expedicao(proj); break;
+      }
+      container.innerHTML = `<div class="tab-panel">${html}</div>`;
+    }
+
+    // --- ABA 1: PAINEL GERAL ---
+    function renderTab1Painel(p) {
+      const pct = calcProgress(p);
+      const etapasLabels = [
+        { key: 'medicaoFinal', label: 'Medição Final' },
+        { key: 'projeto3D', label: 'Projeto 3D / Lista Manual' },
+        { key: 'chapasPlano', label: 'Chapas & Plano de Corte' },
+        { key: 'fitaBorda', label: 'Fita de Borda' },
+        { key: 'corteCNC', label: 'Corte & Usinagem CNC' },
+        { key: 'pedidosExternos', label: 'Pedidos Externos' },
+        { key: 'preMontagem', label: 'Pré-Montagem Bancada' },
+        { key: 'expedicaoObra', label: 'Expedição & Obra' }
+      ];
+
+      return `
+        <!-- Resumo Progresso -->
+        <div class="bg-brand-dark text-white rounded-2xl p-5 shadow-md mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="text-xs text-amber-400 font-bold uppercase tracking-wider">1. Painel Geral de Produção</p>
+              ${renderTabHelpButton(1)}
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">${escapeHtml(p.cliente)}</h2>
+            <p class="text-sm text-slate-300">${escapeHtml(p.ambiente)} • Resp: ${escapeHtml(p.marceneiro || 'Não definido')}</p>
+          </div>
+          <div class="flex items-center gap-3 bg-slate-800/80 rounded-xl p-3 border border-slate-700">
+            <div class="text-right">
+              <p class="text-[11px] text-slate-400 uppercase font-semibold">Status Geral</p>
+              <p class="text-2xl font-black text-amber-400">${pct}%</p>
+            </div>
+            <div class="w-16 h-16 rounded-full flex items-center justify-center border-4 border-amber-500/30 relative">
+              <span class="text-xs font-bold text-white">${pct === 100 ? 'PRONTO' : 'OBRA'}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div class="w-full bg-slate-200 rounded-full h-2.5 mb-5 overflow-hidden">
+          <div class="bg-brand-amber h-2.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+        </div>
+
+        <!-- Dados Principais -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-4">
+          <h3 class="font-bold text-sm text-slate-800 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-amber"></span> Identificação do Pedido
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Cliente</label>
+              <input type="text" value="${escapeHtml(p.cliente)}" oninput="updateField('cliente', this.value, true)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Ambiente</label>
+              <input type="text" value="${escapeHtml(p.ambiente)}" oninput="updateField('ambiente', this.value, true)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Marceneiro Responsável</label>
+              <input type="text" value="${escapeHtml(p.marceneiro)}" oninput="updateField('marceneiro', this.value)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Entrega do Projeto</label>
+              <input type="date" value="${escapeHtml(p.entregaProjeto)}" onchange="updateField('entregaProjeto', this.value)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Previsão de Entrega</label>
+              <input type="date" value="${escapeHtml(p.previsaoEntrega)}" onchange="updateField('previsaoEntrega', this.value)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- Status das Etapas -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-4">
+          <h3 class="font-bold text-sm text-slate-800 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-amber"></span> Status das Etapas
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${etapasLabels.map(e => {
+              const val = p.etapas[e.key] || 'Pendente';
+              const badgeClass = STATUS_COLORS[val] || STATUS_COLORS['Pendente'];
+              return `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
+                  <span class="text-xs sm:text-sm font-semibold text-slate-700">${e.label}</span>
+                  <select onchange="updateEtapa('${e.key}', this.value)"
+                    class="text-xs font-bold rounded-lg px-2.5 py-1.5 border ${badgeClass} focus:outline-none cursor-pointer">
+                    ${STATUS_OPTIONS.map(opt => `<option value="${opt}" ${val === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Observações Críticas -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <label class="block text-sm font-bold text-slate-800 mb-2 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span> Observações Críticas
+          </label>
+          <textarea rows="3" oninput="updateField('observacoesCriticas', this.value)" placeholder="Anote alertas importantes de obra, medidas especiais ou prazos..."
+            class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">${escapeHtml(p.observacoesCriticas)}</textarea>
+        </div>
+      `;
+    }
+
+    // --- ABA 2: CHECKLIST TÉCNICO (OBRA & SKETCHUP) ---
+    function renderTab2Checklist(p) {
+      const c = p.checklist;
+      const items = [
+        { key: 'eletricaHidraulica', label: 'Pontos Elétrica / Hidráulica' },
+        { key: 'prumoEsquadro', label: 'Prumo / Esquadro / Nível' },
+        { key: 'vaosEletros', label: 'Vãos Eletros Conferidos' },
+        { key: 'acessoElevador', label: 'Acesso Elevador / Escada' },
+        { key: 'modelagem3D', label: 'Modelagem 3D SketchUp' },
+        { key: 'listaCorte', label: 'Lista de Corte Conferida' },
+        { key: 'liberadoProducao', label: 'Liberado p/ Produção' }
+      ];
+
+      return `
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">2. Checklist Técnico</p>
+            <h2 class="text-xl font-extrabold text-slate-800">Conferência de Obra e SketchUp</h2>
+            <p class="text-xs text-slate-500">Validação física do local antes de gerar o plano de corte.</p>
+          </div>
+          ${renderTabHelpButton(2)}
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase">Cliente (sincronizado)</label>
+            <p class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(p.cliente)}</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase">Ambiente (sincronizado)</label>
+            <p class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(p.ambiente)}</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase">Marceneiro Resp.</label>
+            <p class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(p.marceneiro || '-')}</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Data da Medição</label>
+            <input type="date" value="${escapeHtml(c.dataMedicao)}" onchange="updateChecklist('dataMedicao', this.value)"
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Botões Toggles Grandes -->
+        <div class="space-y-2.5 mb-4">
+          ${items.map(it => {
+            const val = c[it.key] || 'Pendente';
+            return `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <span class="font-bold text-sm text-slate-800">${it.label}</span>
+                <div class="grid grid-cols-3 gap-1.5 sm:w-64 shrink-0">
+                  ${['OK', 'Pendente', 'Ajustar'].map(opt => {
+                    const active = val === opt;
+                    let cls = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+                    if (active) {
+                      if (opt === 'OK') cls = 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+                      else if (opt === 'Pendente') cls = 'bg-slate-600 text-white border-slate-600 shadow-sm';
+                      else cls = 'bg-amber-500 text-white border-amber-500 shadow-sm';
+                    }
+                    return `<button onclick="updateChecklist('${it.key}', '${opt}')" class="py-2 rounded-xl text-xs font-bold border transition ${cls}">${opt}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <label class="block text-sm font-bold text-slate-800 mb-2">Pendências Técnicas</label>
+          <textarea rows="3" oninput="updateChecklist('pendenciasTecnicas', this.value)" placeholder="Descreva ajustes de parede, interferências elétricas ou dúvidas do projeto..."
+            class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">${escapeHtml(c.pendenciasTecnicas)}</textarea>
+        </div>
+      `;
+    }
+
+    // --- ABA 3: CHAPAS E PLANO DE CORTE ---
+    function renderTab3Chapas(p) {
+      const totalChapas = p.chapas.reduce((acc, item) => acc + (parseInt(item.qtd) || 0), 0);
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div class="flex items-start gap-2.5">
+            <div>
+              <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">3. Pedido de Chapas</p>
+              <h2 class="text-xl font-extrabold text-slate-800">Chapas e Plano de Corte</h2>
+            </div>
+            ${renderTabHelpButton(3)}
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="bg-brand-dark text-white px-4 py-2 rounded-xl text-xs font-bold">
+              Total: <span class="text-amber-400 text-base ml-1">${totalChapas}</span> chapas
+            </div>
+            <button onclick="sendChapasWhatsApp()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+              <span>WhatsApp (Bloco de Notas)</span>
+            </button>
+            <button onclick="addItem('chapas', { material:'', espessura:'15mm', qtd:1, dataPedido:'', previsao:'', status:'A Pedir', planoCorte:'Não' })"
+              class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+              + Adicionar Chapa
+            </button>
+          </div>
+        </div>
+
+        ${p.chapas.length === 0 ? emptyState('Nenhuma chapa lançada ainda.') : `
+          <div class="space-y-3">
+            ${p.chapas.map((item, idx) => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                  <span class="text-xs font-bold text-slate-400 uppercase">Chapa #${idx + 1}</span>
+                  <button onclick="deleteItem('chapas', '${item.id}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg text-xs font-semibold">Excluir</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Material / Cor / Marca MDF</label>
+                    <input type="text" value="${escapeHtml(item.material)}" oninput="updateItem('chapas','${item.id}','material',this.value)" placeholder="Ex: MDF Branco Tx Duratex"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Espessura</label>
+                    <select onchange="updateItem('chapas','${item.id}','espessura',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                      ${['6mm','9mm','15mm','18mm','25mm','30mm'].map(e => `<option value="${e}" ${item.espessura===e?'selected':''}>${e}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qtd Chapas</label>
+                    <input type="number" min="1" value="${escapeHtml(item.qtd)}" oninput="updateItem('chapas','${item.id}','qtd',this.value, true)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Data Pedido</label>
+                    <input type="date" value="${escapeHtml(item.dataPedido)}" onchange="updateItem('chapas','${item.id}','dataPedido',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Previsão Chegada</label>
+                    <input type="date" value="${escapeHtml(item.previsao)}" onchange="updateItem('chapas','${item.id}','previsao',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Chapas</label>
+                    <select onchange="updateItem('chapas','${item.id}','status',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                      ${['A Pedir','Pedido Feito','Em Trânsito','Entregue'].map(s => `<option value="${s}" ${item.status===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Plano de Corte Otimizado</label>
+                    <select onchange="updateItem('chapas','${item.id}','planoCorte',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-brand-amber focus:outline-none">
+                      ${['Não','Sim','Em Revisão'].map(s => `<option value="${s}" ${item.planoCorte===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    // --- ABA 4: CORTE E USINAGEM CNC ---
+    function renderTab4CNC(p) {
+      const arq = p.arquivoSketchup;
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div class="flex items-start gap-2.5">
+            <div>
+              <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">4. Roteamento de Produção</p>
+              <h2 class="text-xl font-extrabold text-slate-800">Corte e Usinagem CNC</h2>
+            </div>
+            ${renderTabHelpButton(4)}
+          </div>
+          <button onclick="addItem('pecas', { modulo:'', descricao:'', qtd:1, comp:'', larg:'', esp:'15', material:'', veio:'Sem Veio', maquina:'Seccionadora', detalheCNC:'', status:'Pendente' })"
+            class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow self-start sm:self-auto">
+            + Adicionar Peça
+          </button>
+        </div>
+
+        <!-- ANEXO: DESENHO SKETCHUP -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-brand-amber flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-800">Desenho do SketchUp / Projeto</h3>
+                ${arq ? `
+                  <p class="text-xs text-emerald-700 font-semibold break-all">
+                    ${escapeHtml(arq.nome)} <span class="text-slate-400 font-normal">(${formatFileSize(arq.tamanho)})</span>
+                  </p>
+                ` : `
+                  <p class="text-xs text-slate-500">Envie o arquivo .skp, .pdf, .dxf ou imagem do desenho (máx. ~3 MB).</p>
+                `}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                ${arq ? 'Trocar Arquivo' : 'Enviar Arquivo'}
+                <input type="file" accept=".skp,.pdf,.png,.jpg,.jpeg,.dxf,.dwg" class="hidden" onchange="handleSketchupUpload(event)">
+              </label>
+
+              ${arq ? `
+                <button onclick="downloadSketchupFile()"
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                  Baixar
+                </button>
+                <button onclick="removeSketchupFile()"
+                  class="text-red-500 hover:bg-red-50 text-xs font-semibold px-2.5 py-2 rounded-xl transition">
+                  Remover
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+
+        ${p.pecas.length === 0 ? emptyState('Nenhuma peça adicionada ao roteamento.') : `
+          <div class="space-y-3">
+            ${p.pecas.map((item, idx) => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                  <span class="text-xs font-bold text-slate-400 uppercase">Peça #${idx + 1}</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="duplicateItem('pecas', '${item.id}')" class="text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-lg text-xs font-semibold">Duplicar</button>
+                    <button onclick="deleteItem('pecas', '${item.id}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg text-xs font-semibold">Excluir</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Módulo / Caixa</label>
+                    <input type="text" value="${escapeHtml(item.modulo)}" oninput="updateItem('pecas','${item.id}','modulo',this.value)" placeholder="Ex: M01 - Balcão Pia"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Descrição da Peça</label>
+                    <input type="text" value="${escapeHtml(item.descricao)}" oninput="updateItem('pecas','${item.id}','descricao',this.value)" placeholder="Ex: Lateral Esquerda"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qtd</label>
+                    <input type="number" min="1" value="${escapeHtml(item.qtd)}" oninput="updateItem('pecas','${item.id}','qtd',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Comp. (mm)</label>
+                    <input type="number" value="${escapeHtml(item.comp)}" oninput="updateItem('pecas','${item.id}','comp',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Larg. (mm)</label>
+                    <input type="number" value="${escapeHtml(item.larg)}" oninput="updateItem('pecas','${item.id}','larg',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Esp. (mm)</label>
+                    <input type="number" value="${escapeHtml(item.esp)}" oninput="updateItem('pecas','${item.id}','esp',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Material / Cor MDF</label>
+                    <input type="text" value="${escapeHtml(item.material)}" oninput="updateItem('pecas','${item.id}','material',this.value)"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sentido Veio</label>
+                    <select onchange="updateItem('pecas','${item.id}','veio',this.value)" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+                      ${['Horizontal','Vertical','Sem Veio'].map(v => `<option value="${v}" ${item.veio===v?'selected':''}>${v}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Máquina Destino</label>
+                    <select onchange="updateItem('pecas','${item.id}','maquina',this.value)" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+                      ${['Seccionadora','CNC','Ambas'].map(m => `<option value="${m}" ${item.maquina===m?'selected':''}>${m}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="col-span-2 sm:col-span-3">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Detalhe Usinagem CNC</label>
+                    <input type="text" value="${escapeHtml(item.detalheCNC)}" oninput="updateItem('pecas','${item.id}','detalheCNC',this.value)" placeholder="Ex: Rebaixo LED, rasgo fundo..."
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Corte/CNC</label>
+                    <select onchange="updateItem('pecas','${item.id}','status',this.value)" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-semibold">
+                      ${['Pendente','Cortado','Na CNC','Finalizado'].map(s => `<option value="${s}" ${item.status===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    // --- ABA 5: PEDIDOS EXTERNOS ---
+    function renderTab5Externos(p) {
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div class="flex items-start gap-2.5">
+            <div>
+              <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">5. Terceirizados</p>
+              <h2 class="text-xl font-extrabold text-slate-800">Controle de Pedidos Externos</h2>
+            </div>
+            ${renderTabHelpButton(5)}
+          </div>
+          <button onclick="addItem('externos', { categoria:'Porta Alumínio', fornecedor:'', os:'', descricao:'', qtd:1, medidas:'', detalhe:'', dataPedido:'', previsao:'', status:'A Pedir', conferencia:'Pendente' })"
+            class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow self-start sm:self-auto">
+            + Adicionar Pedido Externo
+          </button>
+        </div>
+
+        ${p.externos.length === 0 ? emptyState('Nenhum pedido externo registrado.') : `
+          <div class="space-y-3">
+            ${p.externos.map((item, idx) => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                  <span class="text-xs font-bold text-slate-400 uppercase">Externo #${idx + 1}</span>
+                  <button onclick="deleteItem('externos', '${item.id}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg text-xs font-semibold">Excluir</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Categoria Item</label>
+                    <select onchange="updateItem('externos','${item.id}','categoria',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                      ${['Porta Alumínio','Espelho','Vidro','Metalon','Pedra','Outro'].map(c => `<option value="${c}" ${item.categoria===c?'selected':''}>${c}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fornecedor</label>
+                    <input type="text" value="${escapeHtml(item.fornecedor)}" oninput="updateItem('externos','${item.id}','fornecedor',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nº Pedido / OS</label>
+                    <input type="text" value="${escapeHtml(item.os)}" oninput="updateItem('externos','${item.id}','os',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Descrição / Perfil / Acabamento</label>
+                    <input type="text" value="${escapeHtml(item.descricao)}" oninput="updateItem('externos','${item.id}','descricao',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qtd</label>
+                      <input type="number" min="1" value="${escapeHtml(item.qtd)}" oninput="updateItem('externos','${item.id}','qtd',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Medidas (A x L mm)</label>
+                      <input type="text" value="${escapeHtml(item.medidas)}" oninput="updateItem('externos','${item.id}','medidas',this.value)" placeholder="900x450" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    </div>
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Detalhe Técnico / Furação</label>
+                    <input type="text" value="${escapeHtml(item.detalhe)}" oninput="updateItem('externos','${item.id}','detalhe',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Data Pedido</label>
+                    <input type="date" value="${escapeHtml(item.dataPedido)}" onchange="updateItem('externos','${item.id}','dataPedido',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Previsão Chegada</label>
+                    <input type="date" value="${escapeHtml(item.previsao)}" onchange="updateItem('externos','${item.id}','previsao',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Pedido</label>
+                      <select onchange="updateItem('externos','${item.id}','status',this.value)" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-semibold">
+                        ${['A Pedir','Pedido Feito','Em Produção','Entregue'].map(s => `<option value="${s}" ${item.status===s?'selected':''}>${s}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Recebimento</label>
+                      <select onchange="updateItem('externos','${item.id}','conferencia',this.value)" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-semibold">
+                        ${['Pendente','OK','Com Avaria'].map(s => `<option value="${s}" ${item.conferencia===s?'selected':''}>${s}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    // --- ABA 6: FERRAGENS E KIT ---
+    function renderTab6Ferragens(p) {
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div class="flex items-start gap-2.5">
+            <div>
+              <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">6. Insumos & Montagem</p>
+              <h2 class="text-xl font-extrabold text-slate-800">Ferragens, Puxadores e Kit</h2>
+            </div>
+            ${renderTabHelpButton(6)}
+          </div>
+          <button onclick="addItem('ferragens', { categoria:'Dobradiça', item:'', acabamento:'', qtd:1, unidade:'un', status:'A Comprar', separado:false })"
+            class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow self-start sm:self-auto">
+            + Adicionar Ferragem/Insumo
+          </button>
+        </div>
+
+        ${p.ferragens.length === 0 ? emptyState('Nenhuma ferragem ou insumo cadastrado.') : `
+          <div class="space-y-3">
+            ${p.ferragens.map((item, idx) => `
+              <div class="bg-white rounded-2xl shadow-sm border ${item.separado ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'} p-4 transition">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                  <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" ${item.separado ? 'checked' : ''} onchange="updateItem('ferragens','${item.id}','separado',this.checked, true)"
+                      class="w-5 h-5 rounded accent-emerald-600">
+                    <span class="text-xs font-bold ${item.separado ? 'text-emerald-700' : 'text-slate-600'}">
+                      ${item.separado ? 'Separado na Caixa ✓' : 'Separar na Caixa'}
+                    </span>
+                  </label>
+                  <button onclick="deleteItem('ferragens', '${item.id}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg text-xs font-semibold">Excluir</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Categoria</label>
+                    <select onchange="updateItem('ferragens','${item.id}','categoria',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                      ${['Dobradiça','Corrediça','Puxador','Pistão','LED','Fixação','Outro'].map(c => `<option value="${c}" ${item.categoria===c?'selected':''}>${c}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Item / Modelo / Marca</label>
+                    <input type="text" value="${escapeHtml(item.item)}" oninput="updateItem('ferragens','${item.id}','item',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Acabamento / Medida</label>
+                    <input type="text" value="${escapeHtml(item.acabamento)}" oninput="updateItem('ferragens','${item.id}','acabamento',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qtd</label>
+                      <input type="number" min="1" value="${escapeHtml(item.qtd)}" oninput="updateItem('ferragens','${item.id}','qtd',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Unidade</label>
+                      <select onchange="updateItem('ferragens','${item.id}','unidade',this.value)" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-sm">
+                        ${['un','par','barra','metro','kit','cx'].map(u => `<option value="${u}" ${item.unidade===u?'selected':''}>${u}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status Estoque / Compra</label>
+                    <select onchange="updateItem('ferragens','${item.id}','status',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Em Estoque','A Comprar','Pedido Feito','Chegou'].map(s => `<option value="${s}" ${item.status===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    // --- ABA 7: BANCADA E EXPEDIÇÃO ---
+    function renderTab7Expedicao(p) {
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div class="flex items-start gap-2.5">
+            <div>
+              <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">7. Qualidade & Entrega</p>
+              <h2 class="text-xl font-extrabold text-slate-800">Bancada, Expedição e Obra</h2>
+            </div>
+            ${renderTabHelpButton(7)}
+          </div>
+          <button onclick="addItem('expedicao', { marceneiro:'${escapeHtml(p.marceneiro)}', volume:'', preMontagem:'Pendente', testeFerragens:'Pendente', limpeza:'Pendente', embalagem:'Pendente', kitObra:'Não', dataSaida:'', pendencias:'' })"
+            class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow self-start sm:self-auto">
+            + Adicionar Módulo/Volume
+          </button>
+        </div>
+
+        ${p.expedicao.length === 0 ? emptyState('Nenhum módulo/volume adicionado para expedição.') : `
+          <div class="space-y-3">
+            ${p.expedicao.map((item, idx) => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                  <span class="text-xs font-bold text-slate-400 uppercase">Volume #${idx + 1}</span>
+                  <button onclick="deleteItem('expedicao', '${item.id}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg text-xs font-semibold">Excluir</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Marceneiro Responsável</label>
+                    <input type="text" value="${escapeHtml(item.marceneiro)}" oninput="updateItem('expedicao','${item.id}','marceneiro',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Módulo / Volume</label>
+                    <input type="text" value="${escapeHtml(item.volume)}" oninput="updateItem('expedicao','${item.id}','volume',this.value)" placeholder="Ex: M01 - Balcão Pia" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pré-Montagem Bancada</label>
+                    <select onchange="updateItem('expedicao','${item.id}','preMontagem',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Pendente','Em Andamento','OK'].map(s => `<option value="${s}" ${item.preMontagem===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Teste Ferragens / LED</label>
+                    <select onchange="updateItem('expedicao','${item.id}','testeFerragens',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Pendente','OK','Ajustar'].map(s => `<option value="${s}" ${item.testeFerragens===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Limpeza & Acabamento</label>
+                    <select onchange="updateItem('expedicao','${item.id}','limpeza',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Pendente','OK'].map(s => `<option value="${s}" ${item.limpeza===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Embalagem & Identificação</label>
+                    <select onchange="updateItem('expedicao','${item.id}','embalagem',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Pendente','OK'].map(s => `<option value="${s}" ${item.embalagem===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kit Obra Conferido</label>
+                    <select onchange="updateItem('expedicao','${item.id}','kitObra',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+                      ${['Não','Sim'].map(s => `<option value="${s}" ${item.kitObra===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Data Saída Fábrica</label>
+                    <input type="date" value="${escapeHtml(item.dataSaida)}" onchange="updateItem('expedicao','${item.id}','dataSaida',this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pendências Pós-Obra / Assistência</label>
+                    <input type="text" value="${escapeHtml(item.pendencias)}" oninput="updateItem('expedicao','${item.id}','pendencias',this.value)" placeholder="Ex: Regular dobradiça superior após assentamento da pedra" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function emptyState(text) {
+      return `
+        <div class="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center">
+          <p class="text-slate-500 text-sm font-medium">${text}</p>
+          <p class="text-xs text-slate-400 mt-1">Toque no botão laranja acima para adicionar.</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MUTAÇÕES DE DADOS
+    // =========================================================================
+    function updateField(field, val, refreshSelector = false) {
+      const p = getProject();
+      p[field] = val;
+      saveState(false);
+      if (refreshSelector) renderProjectSelector();
+    }
+
+    function updateEtapa(key, val) {
+      const p = getProject();
+      p.etapas[key] = val;
+      saveState(true);
+      renderContent();
+    }
+
+    function updateChecklist(key, val) {
+      const p = getProject();
+      p.checklist[key] = val;
+      saveState(true);
+      renderContent();
+    }
+
+    function addItem(collection, obj) {
+      const p = getProject();
+      p[collection].push({ id: uid(), ...obj });
+      saveState(false);
+      showToast('Item adicionado!');
+      renderContent();
+    }
+
+    function updateItem(collection, id, field, val, rerender = false) {
+      const p = getProject();
+      const target = p[collection].find(x => x.id === id);
+      if (target) {
+        target[field] = val;
+        saveState(false);
+        if (rerender) renderContent();
+      }
+    }
+
+    function duplicateItem(collection, id) {
+      const p = getProject();
+      const target = p[collection].find(x => x.id === id);
+      if (target) {
+        p[collection].push({ ...JSON.parse(JSON.stringify(target)), id: uid() });
+        saveState(false);
+        showToast('Peça duplicada!');
+        renderContent();
+      }
+    }
+
+    function deleteItem(collection, id) {
+      confirmAction('Excluir item?', 'Esta ação não pode ser desfeita.', () => {
+        const p = getProject();
+        p[collection] = p[collection].filter(x => x.id !== id);
+        saveState(false);
+        showToast('Item excluído');
+        renderContent();
+      });
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return '0 B';
+      const kb = bytes / 1024;
+      return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
+    }
+
+    function handleSketchupUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const maxBytes = 3 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showToast('Arquivo muito grande! Use um arquivo de até 3 MB.', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const p = getProject();
+        p.arquivoSketchup = {
+          nome: file.name,
+          tamanho: file.size,
+          tipo: file.type || 'application/octet-stream',
+          dataUrl: e.target.result,
+          enviadoEm: new Date().toISOString()
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          showToast('Desenho do SketchUp anexado ✓');
+          renderContent();
+        } catch (err) {
+          p.arquivoSketchup = null;
+          showToast('Espaço insuficiente no navegador para salvar este arquivo.', 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadSketchupFile() {
+      const p = getProject();
+      if (!p.arquivoSketchup || !p.arquivoSketchup.dataUrl) return;
+      const a = document.createElement('a');
+      a.href = p.arquivoSketchup.dataUrl;
+      a.download = p.arquivoSketchup.nome;
+      a.click();
+    }
+
+    function removeSketchupFile() {
+      confirmAction('Remover arquivo?', 'Deseja remover o desenho do SketchUp deste projeto?', () => {
+        const p = getProject();
+        p.arquivoSketchup = null;
+        saveState(false);
+        showToast('Arquivo removido');
+        renderContent();
+      });
+    }
+
+    function buildChapasNotepadMessage(p) {
+      const totalChapas = p.chapas.reduce((acc, item) => acc + (parseInt(item.qtd) || 0), 0);
+      const linhas = [
+        'PEDIDO DE CHAPAS — MARCENARIAPRO',
+        '----------------------------------------',
+        `Cliente: ${p.cliente || '-'}`,
+        `Ambiente: ${p.ambiente || '-'}`,
+        `Marceneiro: ${p.marceneiro || '-'}`,
+        `Previsão de Entrega: ${p.previsaoEntrega || '-'}`,
+        '',
+        'ITENS:'
+      ];
+
+      if (!p.chapas || p.chapas.length === 0) {
+        linhas.push('- Nenhuma chapa cadastrada.');
+      } else {
+        p.chapas.forEach((c, i) => {
+          linhas.push(
+            `${i + 1}. ${c.material || 'Sem descrição'} | ${c.espessura || '-'} | Qtd: ${c.qtd || 0} | Status: ${c.status || '-'} | Plano: ${c.planoCorte || '-'} | Pedido: ${c.dataPedido || '-'} | Prev: ${c.previsao || '-'}`
+          );
+        });
+      }
+
+      linhas.push('----------------------------------------');
+      linhas.push(`Total de chapas: ${totalChapas}`);
+      return linhas.join('\n');
+    }
+
+    function sendChapasWhatsApp() {
+      const p = getProject();
+      const texto = buildChapasNotepadMessage(p);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).catch(() => {});
+      }
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Pedido pronto no WhatsApp (e copiado) ✓');
+    }
+
+    // =========================================================================
+    // PROJETOS (Criar / Excluir)
+    // =========================================================================
+    function openNewProjectModal() {
+      document.getElementById('form-new-project').reset();
+      openModal('modal-new-project');
+    }
+
+    document.getElementById('form-new-project').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cliente = document.getElementById('np-cliente').value.trim();
+      const ambiente = document.getElementById('np-ambiente').value.trim();
+      const marceneiro = document.getElementById('np-marceneiro').value.trim();
+
+      const newProj = {
+        id: uid(),
+        cliente, ambiente, marceneiro,
+        entregaProjeto: '', previsaoEntrega: '',
+        etapas: {
+          medicaoFinal: 'Pendente', projeto3D: 'Pendente', chapasPlano: 'Pendente',
+          fitaBorda: 'Pendente', corteCNC: 'Pendente', pedidosExternos: 'Pendente',
+          preMontagem: 'Pendente', expedicaoObra: 'Pendente'
+        },
+        observacoesCriticas: '',
+        checklist: {
+          dataMedicao: '', eletricaHidraulica: 'Pendente', prumoEsquadro: 'Pendente',
+          vaosEletros: 'Pendente', acessoElevador: 'Pendente', modelagem3D: 'Pendente',
+          listaCorte: 'Pendente', liberadoProducao: 'Pendente', pendenciasTecnicas: ''
+        },
+        chapas: [], pecas: [], arquivoSketchup: null, externos: [], ferragens: [], expedicao: []
+      };
+
+      state.projects.push(newProj);
+      state.activeProjectId = newProj.id;
+      state.activeTab = 1;
+      saveState(false);
+      closeModal('modal-new-project');
+      renderAll();
+      showToast('Projeto criado com sucesso!');
+    });
+
+    function deleteCurrentProject() {
+      closeModal('modal-export');
+      if (state.projects.length === 1) {
+        showToast('Crie outro projeto antes de excluir o único existente.', 'error');
+        return;
+      }
+      const p = getProject();
+      confirmAction('Excluir Projeto?', `Deseja apagar "${p.cliente} — ${p.ambiente}"?`, () => {
+        state.projects = state.projects.filter(x => x.id !== p.id);
+        state.activeProjectId = state.projects[0].id;
+        saveState(false);
+        renderAll();
+        showToast('Projeto excluído');
+      });
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO (CSV e IMPRESSÃO/PDF)
+    // =========================================================================
+    function openExportModal() {
+      openModal('modal-export');
+    }
+
+    function exportCSV() {
+      const p = getProject();
+      let csv = `RELATORIO MARCENARIAPRO\nCliente;${p.cliente}\nAmbiente;${p.ambiente}\nMarceneiro;${p.marceneiro}\nProgresso Geral;${calcProgress(p)}%\n\n`;
+      csv += `--- CHAPAS ---\nMaterial;Espessura;Qtd;Pedido;Previsao;Status;Plano Corte\n`;
+      p.chapas.forEach(c => { csv += `${c.material};${c.espessura};${c.qtd};${c.dataPedido};${c.previsao};${c.status};${c.planoCorte}\n`; });
+      csv += `\n--- CORTE E CNC ---\nModulo;Peca;Qtd;Comp;Larg;Esp;Material;Veio;Maquina;Detalhe CNC;Status\n`;
+      p.pecas.forEach(c => { csv += `${c.modulo};${c.descricao};${c.qtd};${c.comp};${c.larg};${c.esp};${c.material};${c.veio};${c.maquina};${c.detalheCNC};${c.status}\n`; });
+      csv += `\n--- EXTERNOS ---\nCategoria;Fornecedor;OS;Descricao;Qtd;Medidas;Status;Conferencia\n`;
+      p.externos.forEach(c => { csv += `${c.categoria};${c.fornecedor};${c.os};${c.descricao};${c.qtd};${c.medidas};${c.status};${c.conferencia}\n`; });
+      csv += `\n--- FERRAGENS ---\nCategoria;Item;Acabamento;Qtd;Unidade;Status;Separado\n`;
+      p.ferragens.forEach(c => { csv += `${c.categoria};${c.item};${c.acabamento};${c.qtd};${c.unidade};${c.status};${c.separado?'Sim':'Nao'}\n`; });
+
+      const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Marcenaria_${p.cliente.replace(/\s+/g,'_')}_${p.ambiente.replace(/\s+/g,'_')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      closeModal('modal-export');
+      showToast('Arquivo CSV baixado!');
+    }
+
+    function printReport() {
+      const p = getProject();
+      const area = document.getElementById('print-report');
+      area.innerHTML = `
+        <h1 class="text-2xl font-bold mb-1">MarcenariaPro — Relatório de Produção</h1>
+        <p class="text-sm text-slate-600 mb-4">Cliente: <b>${escapeHtml(p.cliente)}</b> | Ambiente: <b>${escapeHtml(p.ambiente)}</b> | Marceneiro: <b>${escapeHtml(p.marceneiro)}</b> | Progresso: <b>${calcProgress(p)}%</b></p>
+        <h2 class="font-bold border-b pb-1 mt-4 mb-2">Chapas (${p.chapas.length})</h2>
+        <table class="w-full text-xs border-collapse border mb-4">
+          <tr class="bg-slate-100"><th class="border p-1">Material</th><th class="border p-1">Esp.</th><th class="border p-1">Qtd</th><th class="border p-1">Status</th></tr>
+          ${p.chapas.map(c => `<tr><td class="border p-1">${escapeHtml(c.material)}</td><td class="border p-1">${c.espessura}</td><td class="border p-1">${c.qtd}</td><td class="border p-1">${c.status}</td></tr>`).join('')}
+        </table>
+        <h2 class="font-bold border-b pb-1 mt-4 mb-2">Corte & CNC (${p.pecas.length})</h2>
+        <table class="w-full text-xs border-collapse border mb-4">
+          <tr class="bg-slate-100"><th class="border p-1">Módulo</th><th class="border p-1">Peça</th><th class="border p-1">Medidas (mm)</th><th class="border p-1">Máquina</th><th class="border p-1">Status</th></tr>
+          ${p.pecas.map(c => `<tr><td class="border p-1">${escapeHtml(c.modulo)}</td><td class="border p-1">${escapeHtml(c.descricao)}</td><td class="border p-1">${c.comp}x${c.larg}x${c.esp} (${c.qtd}x)</td><td class="border p-1">${c.maquina}</td><td class="border p-1">${c.status}</td></tr>`).join('')}
+        </table>
+        <h2 class="font-bold border-b pb-1 mt-4 mb-2">Ferragens (${p.ferragens.length})</h2>
+        <table class="w-full text-xs border-collapse border">
+          <tr class="bg-slate-100"><th class="border p-1">Item</th><th class="border p-1">Qtd</th><th class="border p-1">Status</th><th class="border p-1">Separado</th></tr>
+          ${p.ferragens.map(c => `<tr><td class="border p-1">${escapeHtml(c.categoria)} - ${escapeHtml(c.item)}</td><td class="border p-1">${c.qtd} ${c.unidade}</td><td class="border p-1">${c.status}</td><td class="border p-1">${c.separado?'Sim':'Não'}</td></tr>`).join('')}
+        </table>
+      `;
+      closeModal('modal-export');
+      setTimeout(() => window.print(), 200);
+    }
+
+    // =========================================================================
+    // TUTORIAL INTERATIVO
+    // =========================================================================
+    const TUTORIAL_SLIDES = [
+      {
+        icon: '👋',
+        title: 'Bem-vindo ao MarcenariaPro!',
+        text: 'Esqueça o Excel no celular. Aqui você controla toda a produção da sua marcenaria de forma rápida, organizada e sem erros.'
+      },
+      {
+        icon: '📁',
+        title: 'Separe por Cliente e Ambiente',
+        text: 'Use o seletor no topo da tela para alternar entre projetos. Toque em "+ Novo" para cadastrar um novo cliente sem misturar dados.'
+      },
+      {
+        icon: '🗂️',
+        title: 'As 7 Etapas na Palma da Mão',
+        text: 'Navegue pelas abas numeradas: 1. Painel Geral, 2. Obra & 3D, 3. Chapas, 4. Corte & CNC, 5. Externos, 6. Ferragens e 7. Expedição.'
+      },
+      {
+        icon: '💾',
+        title: 'Salvamento Automático & PDF',
+        text: 'Tudo é salvo automaticamente no seu aparelho assim que você digita. Quando quiser enviar para a fábrica ou cliente, toque em "Exportar".'
+      }
+    ];
+
+    function openTutorial(force = false) {
+      if (!force && localStorage.getItem(TUT_KEY) === '1') return;
+      currentTutorialSlide = 0;
+      renderTutorial();
+      openModal('modal-tutorial');
+    }
+
+    function renderTutorial() {
+      const s = TUTORIAL_SLIDES[currentTutorialSlide];
+      document.getElementById('tutorial-badge').textContent = `Passo ${currentTutorialSlide + 1} de ${TUTORIAL_SLIDES.length}`;
+      document.getElementById('tutorial-body').innerHTML = `
+        <div class="text-6xl mb-4">${s.icon}</div>
+        <h3 class="text-xl font-extrabold text-slate-800 mb-2">${s.title}</h3>
+        <p class="text-sm text-slate-600 leading-relaxed">${s.text}</p>
+      `;
+      document.getElementById('tutorial-dots').innerHTML = TUTORIAL_SLIDES.map((_, i) =>
+        `<span class="h-2 rounded-full transition-all ${i === currentTutorialSlide ? 'w-6 bg-brand-amber' : 'w-2 bg-slate-300'}"></span>`
+      ).join('');
+      document.getElementById('tut-prev').classList.toggle('hidden', currentTutorialSlide === 0);
+      document.getElementById('tut-next').textContent = currentTutorialSlide === TUTORIAL_SLIDES.length - 1 ? 'Começar!' : 'Próximo';
+    }
+
+    function tutorialStep(dir) {
+      currentTutorialSlide += dir;
+      if (currentTutorialSlide >= TUTORIAL_SLIDES.length) {
+        skipTutorial();
+        return;
+      }
+      renderTutorial();
+    }
+
+    function skipTutorial() {
+      localStorage.setItem(TUT_KEY, '1');
+      closeModal('modal-tutorial');
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    function renderAll() {
+      renderProjectSelector();
+      renderTabs();
+      renderContent();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+      openTutorial(false);
+    });
+  </script>
+</body>
+</html>
